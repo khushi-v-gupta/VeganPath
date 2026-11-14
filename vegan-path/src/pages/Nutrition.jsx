@@ -2,6 +2,61 @@ import { useEffect, useState } from "react";
 import "./Nutrition.css";
 import API_URL from "../api";
 
+const classifyFood = (food) => {
+  const text = [
+    food.name,
+    food.description,
+    food.ingredients,
+    food.foodCategory,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+
+  // Fish, meat, poultry, eggs and animal-derived ingredients
+  const nonVegetarian =
+    /\b(fish|salmon|tuna|prawn|shrimp|crab|lobster|seafood|anchovy|sardine|chicken|mutton|lamb|beef|pork|meat|turkey|duck|bacon|ham|sausage|egg|eggs|gelatin)\b/i;
+
+  if (nonVegetarian.test(text)) {
+    return {
+      label: "Non-Vegetarian",
+      type: "non-vegetarian",
+      message: "This food is not suitable for a vegan diet.",
+    };
+  }
+
+  // Animal products that are vegetarian but not vegan
+  const nonVegan =
+    /\b(milk|cheese|butter|cream|curd|yogurt|yoghurt|paneer|ghee|whey|casein|honey|lactose)\b/i;
+
+  if (nonVegan.test(text)) {
+    return {
+      label: "Vegetarian – Non-Vegan",
+      type: "non-vegan",
+      message: "This food contains animal-derived ingredients.",
+    };
+  }
+
+  // Recognisable plant-based foods
+  const vegan =
+    /\b(tofu|tempeh|lentils|beans|chickpeas|peas|soybeans|soya|vegetables|spinach|broccoli|potato|tomato|carrot|cucumber|apple|banana|orange|mango|berries|rice|oats|quinoa|almonds|cashews|walnuts|peanuts|seeds|mushrooms|fruits)\b/i;
+
+  if (vegan.test(text)) {
+    return {
+      label: "Vegan",
+      type: "vegan",
+      message: "This food is plant-based.",
+    };
+  }
+
+  return {
+    label: "Check Ingredients",
+    type: "unknown",
+    message:
+      "Please check the ingredients to confirm whether this food is vegan.",
+  };
+};
+
 function Nutrition() {
   const [nutritionData, setNutritionData] = useState([]);
   const [selectedCuisine, setSelectedCuisine] = useState("");
@@ -381,7 +436,7 @@ function Nutrition() {
             <div className="meal-search-container">
               <form onSubmit={searchNutrition} className="meal-search-form">
                 <label htmlFor="meal-search">Search any food or recipe</label>
-                
+
                 <div className="meal-search-input-row">
                   <input
                     id="meal-search"
@@ -396,7 +451,6 @@ function Nutrition() {
                     {searchLoading ? "Searching..." : "Search"}
                   </button>
                 </div>
-                
               </form>
 
               {searchError && (
@@ -411,22 +465,31 @@ function Nutrition() {
                 <div className="meal-search-results">
                   {" "}
                   <h3>Search results</h3>
-                  
-                  {searchResults.map((food) => (
-                    <button
-                      type="button"
-                      key={food.id}
-                      className={
-                        selectedFood?.id === food.id
-                          ? "meal-search-result active"
-                          : "meal-search-result"
-                      }
-                      onClick={() => setSelectedFood(food)}
-                    >
-                      <span>{food.name}</span>
-                      <span>{formatNutrient(food.calories)} / 100 g</span>
-                    </button>
-                  ))}
+                  {searchResults.map((food) => {
+                    const classification = classifyFood(food);
+
+                    return (
+                      <button
+                        type="button"
+                        key={food.id}
+                        className={
+                          selectedFood?.id === food.id
+                            ? "meal-search-result active"
+                            : "meal-search-result"
+                        }
+                        onClick={() => setSelectedFood(food)}
+                      >
+                        <span className="food-result-name">
+                          {food.name}
+                          <span className={`food-badge ${classification.type}`}>
+                            {classification.label}
+                          </span>
+                        </span>
+
+                        <span>{formatNutrient(food.calories)} / 100 g</span>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
 
@@ -441,11 +504,19 @@ function Nutrition() {
                         {selectedFood.dataType}{" "}
                       </span>{" "}
                       <h3>{selectedFood.name}</h3>{" "}
+                      <div
+  className={`food-badge ${classifyFood(selectedFood).type}`}
+>
+  {classifyFood(selectedFood).label}
+</div>
+
+<p className="food-classification-message">
+  {classifyFood(selectedFood).message}
+</p>
                       <p>
                         Nutrition information from USDA FoodData Central.
                       </p>{" "}
                     </div>
-                    
                     <div className="meal-calorie-badge">
                       <strong>{formatNutrient(selectedFood.calories)}</strong>
                       <span>Calories</span>

@@ -1043,3 +1043,45 @@
     transition: none;
   }
 }
+
+.food-result-name {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.food-badge {
+  display: inline-block;
+  width: fit-content;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.food-badge.vegan {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.food-badge.non-vegan {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.food-badge.non-vegetarian {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.food-badge.unknown {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.food-classification-message {
+  margin-top: 10px;
+  font-size: 14px;
+  color: #777;
+}
