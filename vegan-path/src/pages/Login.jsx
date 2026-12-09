@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import API_URL from "../api";
 import { useLocation } from "react-router-dom";
+import "./Login.css";
 
 function Login() {
   const navigate = useNavigate();
@@ -160,6 +161,15 @@ function Login() {
                 ? "Create Account"
                 : "Login"}
           </button>
+          {!isRegister && (
+  <button
+    type="button"
+    className="verify-email-button"
+    onClick={() => navigate("/verify-otp")}
+  >
+    Verify Your Email
+  </button>
+)}
         </form>
 
         <div className="auth-switch">
