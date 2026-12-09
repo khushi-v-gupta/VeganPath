@@ -19,7 +19,31 @@ const userSchema = new mongoose.Schema(
     password: {
       type: String,
       required: true
-    }
+    },
+
+    isEmailVerified: {
+      type: Boolean,
+      default: false
+    },
+
+    emailOTP: {
+      type: String,
+      default: null
+    },
+
+    emailOTPExpiry: {
+      type: Date,
+      default: null
+    },
+
+    otpAttempts: {
+      type: Number,
+      default: 0
+    },
+    otpSentAt: {
+  type: Date,
+  default: null
+}
   },
   {
     timestamps: true

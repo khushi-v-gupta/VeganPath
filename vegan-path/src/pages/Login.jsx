@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import API_URL from "../api";
+import { useLocation } from "react-router-dom";
 
 function Login() {
   const navigate = useNavigate();
@@ -9,7 +10,9 @@ function Login() {
   const [isRegister, setIsRegister] = useState(false);
 
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+
+  const location = useLocation();
+  const [email, setEmail] = useState(location.state?.email || "");
   const [password, setPassword] = useState("");
 
   const [loading, setLoading] = useState(false);
@@ -18,11 +21,32 @@ function Login() {
 
   const { login } = useAuth();
 
+  // Validate email format
+  const validateEmail = (email) => {
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+
+    return emailRegex.test(email);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     setError("");
     setSuccess("");
+
+    const cleanEmail = email.trim().toLowerCase();
+
+    // Email validation
+    if (!validateEmail(cleanEmail)) {
+      setError("Please enter a valid email address.");
+      return;
+    }
+
+    if (!password.trim()) {
+      setError("Password cannot be empty.");
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -30,7 +54,9 @@ function Login() {
         ? `${API_URL}/api/auth/register`
         : `${API_URL}/api/auth/login`;
 
-      const body = isRegister ? { name, email, password } : { email, password };
+      const body = isRegister
+        ? { name: name.trim(), email: cleanEmail, password }
+        : { email: cleanEmail, password };
 
       const response = await fetch(endpoint, {
         method: "POST",
@@ -47,20 +73,14 @@ function Login() {
       }
 
       if (isRegister) {
-        setSuccess("Registration successful! You can now login.");
-
-        setName("");
-        setEmail("");
-        setPassword("");
-
-        setIsRegister(false);
+        navigate("/verify-otp", {
+          state: { email: cleanEmail },
+        });
       } else {
-        // Save authentication information
         login(data.user, data.token);
 
         setSuccess("Login successful!");
 
-        // Go to dashboard
         setTimeout(() => {
           navigate("/dashboard");
         }, 500);
@@ -111,6 +131,7 @@ function Login() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Enter your email"
+              autoComplete="email"
               required
             />
           </div>
@@ -123,6 +144,7 @@ function Login() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter your password"
+              autoComplete={isRegister ? "new-password" : "current-password"}
               required
             />
           </div>
