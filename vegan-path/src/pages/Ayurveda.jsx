@@ -1,6 +1,8 @@
 import { useState } from "react";
 import API_URL from "../api";
 
+
+
 function Ayurveda() {
   const [medicine, setMedicine] = useState("");
   const [language, setLanguage] = useState("English");
