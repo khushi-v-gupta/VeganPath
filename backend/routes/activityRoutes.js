@@ -1,4 +1,3 @@
-
 const express = require("express");
 const Activity = require("../models/Activity");
 const jwt = require("jsonwebtoken");
@@ -133,9 +132,7 @@ router.put("/today", protect, async (req, res) => {
     // Only award a streak when all four goals are complete.
     if (activity.completedGoals === activity.totalGoals) {
       // Find the previous day's record.
-      const previousDate = new Date(
-        `${today}T12:00:00+05:30`
-      );
+      const previousDate = new Date(`${today}T12:00:00+05:30`);
 
       previousDate.setDate(previousDate.getDate() - 1);
 
@@ -154,7 +151,8 @@ router.put("/today", protect, async (req, res) => {
       // If today's streak was already awarded, don't increment it again.
       // Otherwise continue yesterday's streak or start a new one.
       if (!activity.streakAwarded) {
-        activity.streak = previousActivity &&
+        activity.streak =
+          previousActivity &&
           previousActivity.completedGoals === previousActivity.totalGoals
             ? Number(previousActivity.streak || 0) + 1
             : 1;
@@ -181,7 +179,6 @@ router.put("/today", protect, async (req, res) => {
   }
 });
 
-
 // =========================
 // GET PROGRESS STATISTICS
 // =========================
@@ -190,46 +187,31 @@ router.get("/progress", protect, async (req, res) => {
   try {
     const today = getToday();
 
-    // Fetch this user's records from the last 30 days.
-    const startDate = new Date(`${today}T00:00:00+05:30`);
-    startDate.setDate(startDate.getDate() - 29);
-
-    const startDateString = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Asia/Kolkata",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(startDate);
-
+    // Fetch all historical records for lifetime statistics.
     const records = await Activity.find({
       userId: req.userId,
-      date: {
-        $gte: startDateString,
-        $lte: today,
-      },
     }).sort({ date: 1 });
 
-    // A recorded day counts as a vegan day when at least one
-    // vegan meal was recorded. Adjust this rule if your app
-    // uses a different definition of a vegan day.
+    // Calculate lifetime vegan days.
     const totalVeganDays = records.filter(
       (record) => Number(record.veganMeals || 0) > 0
     ).length;
 
-    // Total meals recorded in the fetched period.
+    // Calculate lifetime vegan meals.
     const veganMeals = records.reduce(
-      (total, record) => total + Number(record.veganMeals || 0),
+      (total, record) =>
+        total + Number(record.veganMeals || 0),
       0
     );
 
-    // Use today's saved streak as the current streak.
+    // Get today's streak.
     const todayRecord = records.find(
       (record) => record.date === today
     );
 
     const streak = Number(todayRecord?.streak || 0);
 
-    // Build a Monday-to-Sunday chart for the current week.
+    // Build Monday-to-Sunday weekly chart.
     const now = new Date(`${today}T12:00:00+05:30`);
     const dayOfWeek = now.getDay();
     const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
@@ -258,17 +240,17 @@ router.get("/progress", protect, async (req, res) => {
           timeZone: "Asia/Kolkata",
           weekday: "short",
         }).format(new Date(`${date}T12:00:00+05:30`)),
+
         veganMeals: Number(record?.veganMeals || 0),
         completedGoals: Number(record?.completedGoals || 0),
         totalGoals: Number(record?.totalGoals || 0),
-        // Percentage of goals completed for this day.
+
         percentage: record?.totalGoals
           ? Math.min(
               100,
               Math.round(
                 (Number(record.completedGoals || 0) /
-                  Number(record.totalGoals)) *
-                  100
+                  Number(record.totalGoals)) * 100
               )
             )
           : 0,
@@ -281,6 +263,7 @@ router.get("/progress", protect, async (req, res) => {
       streak,
       weeklyActivity,
     });
+
   } catch (error) {
     console.error("GET PROGRESS ERROR:", error);
 
@@ -290,5 +273,5 @@ router.get("/progress", protect, async (req, res) => {
   }
 });
 
-module.exports = router;
 
+module.exports = router;

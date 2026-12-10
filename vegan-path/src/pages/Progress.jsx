@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 
 const API_URL =
@@ -45,8 +44,9 @@ function Progress() {
           throw new Error("Please log in to view your progress.");
         }
 
+        // Fetch historical progress instead of today's activity.
         const response = await fetch(
-          `${API_URL}/api/activity/today`,
+          `${API_URL}/api/activity/progress`,
           {
             headers: {
               Authorization: `Bearer ${token}`,
@@ -62,7 +62,7 @@ function Progress() {
           );
         }
 
-        setActivity(data.activity || data);
+        setActivity(data);
       } catch (err) {
         console.error("Progress error:", err);
         setError(err.message || "Something went wrong.");
@@ -96,24 +96,42 @@ function Progress() {
 
   const streak = Number(activity?.streak) || 0;
   const veganMeals = Number(activity?.veganMeals) || 0;
-
-  // These values require historical activity data from the backend.
   const totalVeganDays = Number(activity?.totalVeganDays) || 0;
+
   const weeklyActivity = Array.isArray(activity?.weeklyActivity)
     ? activity.weeklyActivity
     : [];
 
-  const achievements = achievementList.map((item) => ({
-    ...item,
-    unlocked:
-      item.title === "First Step"
-        ? totalVeganDays >= item.requirement
-        : item.title === "Week Warrior"
-        ? streak >= item.requirement
-        : item.title === "Meal Master"
-        ? veganMeals >= item.requirement
-        : streak >= item.requirement,
-  }));
+  // Calculate achievement status.
+  const achievements = achievementList.map((item) => {
+    let unlocked = false;
+
+    switch (item.title) {
+      case "First Step":
+        unlocked = totalVeganDays >= 1;
+        break;
+
+      case "Week Warrior":
+        unlocked = streak >= 7;
+        break;
+
+      case "Meal Master":
+        unlocked = veganMeals >= 30;
+        break;
+
+      case "30 Day Champion":
+        unlocked = streak >= 30;
+        break;
+
+      default:
+        unlocked = false;
+    }
+
+    return {
+      ...item,
+      unlocked,
+    };
+  });
 
   const unlockedAchievements = achievements.filter(
     (item) => item.unlocked
@@ -123,6 +141,7 @@ function Progress() {
 
   return (
     <div className="page-container">
+
       <div className="page-heading">
         <span>YOUR PROGRESS</span>
 
@@ -137,6 +156,7 @@ function Progress() {
       {/* PROGRESS STATISTICS */}
 
       <div className="progress-stats">
+
         <div className="progress-stat">
           <span>🔥</span>
           <strong>{streak}</strong>
@@ -160,11 +180,13 @@ function Progress() {
           <strong>{unlockedAchievements}</strong>
           <p>Achievements</p>
         </div>
+
       </div>
 
       {/* WEEKLY CONSISTENCY */}
 
       <div className="dashboard-card progress-chart">
+
         <h2>Weekly Consistency</h2>
 
         {weeklyActivity.length === 0 ? (
@@ -174,6 +196,7 @@ function Progress() {
           </p>
         ) : (
           <div className="chart">
+
             {weekDays.map((day) => {
               const record = weeklyActivity.find(
                 (item) => item.day === day
@@ -196,23 +219,29 @@ function Progress() {
                 </div>
               );
             })}
+
           </div>
         )}
+
       </div>
 
       {/* ACHIEVEMENTS */}
 
       <div className="achievements">
+
         <h2>Achievements</h2>
 
         <div className="achievement-grid">
+
           {achievements.map((achievement) => (
+
             <div
               key={achievement.title}
               className={`achievement ${
                 achievement.unlocked ? "unlocked" : "locked"
               }`}
             >
+
               <span>{achievement.icon}</span>
 
               <h3>{achievement.title}</h3>
@@ -224,13 +253,17 @@ function Progress() {
                   ? "✅ Unlocked"
                   : "🔒 Locked"}
               </small>
+
             </div>
+
           ))}
+
         </div>
+
       </div>
+
     </div>
   );
 }
 
 export default Progress;
-
